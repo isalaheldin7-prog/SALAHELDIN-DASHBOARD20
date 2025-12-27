@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SALAHELDIN | TRADEZELLA PRO</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{
+--bg:#050505; /* أسود فاحم مثل تريد زيلا */
+--card:#111113;
+--border:#27272a;
+--primary:#8b5cf6; /* بنفسجي تريد زيلا */
+--green:#10b981;
+--red:#ef4444;
+--text:#ffffff;
+--muted:#71717a;
+}
+*{box-sizing:border-box;}
+body{margin:0;padding:16px;background:var(--bg);color:var(--text);font-family:'Inter', sans-serif;}
+
+/* القائمة الجانبية المخططة */
+.menu-btn{width:30px;height:24px;position:fixed;top:20px;right:20px;z-index:1100;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;}
+.menu-btn span{display:block;height:3px;background:var(--primary);border-radius:2px;}
+.sidebar{position:fixed;top:0;right:-280px;width:280px;height:100%;background:var(--card);border-left:1px solid var(--border);padding:30px 20px;transition:.4s cubic-bezier(0.4, 0, 0.2, 1);z-index:1000;}
+.sidebar.active{right:0; box-shadow: -10px 0 30px rgba(0,0,0,0.5);}
+.sidebar h3{margin-bottom:30px;color:var(--primary); border-bottom: 1px solid var(--border); padding-bottom:10px;}
+.sidebar a{display:block;padding:15px;color:var(--muted);text-decoration:none;border-radius:8px;margin-bottom:5px;transition:0.3s;}
+.sidebar a:hover{background:rgba(139,92,246,0.1); color:var(--primary);}
+
+/* الأعلى */
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px; padding-right: 50px;}
+.top h3{font-size:18px; letter-spacing:1px;}
+
+/* الإحصائيات الفاخرة */
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:18px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:16px;position:relative;overflow:hidden;}
+.card::after{content:''; position:absolute; top:0; left:0; width:4px; height:100%; background:var(--primary); opacity:0.5;}
+.card span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.card b{display:block;margin-top:8px;font-size:22px; font-weight:800;}
+
+/* حقول الإدخال الاحترافية */
+input,select,button{width:100%;padding:14px;margin-top:10px;border-radius:10px;border:1px solid var(--border);background:#09090b;color:var(--text);outline:none;}
+input:focus{border-color:var(--primary);}
+button{background:var(--primary);border:none;font-weight:bold;cursor:pointer;margin-top:20px; transition:0.3s;}
+button:hover{opacity:0.9; transform:translateY(-2px);}
+
+/* الجدول */
+.table-container{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:right; color:var(--muted); padding:12px; border-bottom:1px solid var(--border);}
+td{padding:14px; border-bottom:1px solid var(--border);}
+.profit{color:var(--green);}
+.loss{color:var(--red);}
+
+/* التقويم (شبكة خريطة الحرارة) */
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:15px;}
+.day{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;background:#18181b;border:1px solid var(--border);}
+</style>
+</head>
+<body>
+
+<div class="sidebar" id="sidebar">
+<h3>SALAHELDIN ZELLA</h3>
+<a href="#" onclick="showSec('dashboard')">🏠 Dashboard</a>
+<a href="#" onclick="showSec('trades')">➕ Add Trade</a>
+<a href="#" onclick="showSec('calendar')">📅 Calendar</a>
+</div>
+
+<div class="top">
+<div class="menu-btn" id="menuBtn"><span></span><span></span><span></span></div>
+<h3 style="color:var(--primary)">SALAHELDIN PRO</h3>
+</div>
+
+<div id="dashboard-section">
+  <div class="stats">
+    <div class="card"><span>NET P&L</span><b id="net">$0</b></div>
+    <div class="card"><span>WIN RATE</span><b id="wr">0%</b></div>
+    <div class="card"><span>PROFIT FACTOR</span><b id="pf">0</b></div>
+    <div class="card"><span>TRADES</span><b id="count">0</b></div>
+  </div>
+  
+  <div class="card">
+    <span style="display:block;margin-bottom:10px">EQUITY CURVE</span>
+    <canvas id="chart"></canvas>
+  </div>
+</div>
+
+<div id="trades-section" style="display:none">
+  <div class="card">
+    <h4 style="margin:0 0 15px 0">Manual Trade Entry</h4>
+    <select id="market"><option>Forex</option><option>Crypto</option><option>Stocks</option><option>Futures</option></select>
+    <input id="symbol" placeholder="Symbol (e.g. NAS100)">
+    <select id="type"><option value="buy">BUY / LONG</option><option value="sell">SELL / SHORT</option></select>
+    <input type="number" id="pnl-val" placeholder="Net Profit/Loss ($)">
+    <button onclick="addTrade()">SYNC TO ZELLA</button>
+  </div>
+</div>
+
+<div id="calendar-section" style="display:none">
+  <div class="card">
+    <span>MONTHLY PERFORMANCE</span>
+    <div class="calendar" id="calendar"></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:20px">
+  <span>RECENT ACTIVITY</span>
+  <div class="table-container">
+    <table>
+        <thead><tr><th>Asset</th><th>Type</th><th>P&L</th></tr></thead>
+        <tbody id="list"></tbody>
+    </table>
+  </div>
+  <button onclick="clearData()" style="background:none; border:1px solid var(--red); color:var(--red); font-size:10px; width:auto; padding:5px 10px; margin-top:15px;">Reset All</button>
+</div>
+
+<script>
+const sidebar = document.getElementById("sidebar");
+const menuBtn = document.getElementById("menuBtn");
+menuBtn.addEventListener("click",()=>{sidebar.classList.toggle("active");});
+
+let trades = JSON.parse(localStorage.sala_trades || "[]");
+
+const ctx = document.getElementById("chart").getContext("2d");
+let chart = new Chart(ctx,{
+  type: "line",
+  data: { labels: [], datasets: [{ 
+      label: 'Growth', 
+      data: [], 
+      borderColor: '#8b5cf6', 
+      backgroundColor: 'rgba(139,92,246,0.1)',
+      fill: true,
+      tension: 0.4,
+      pointRadius: 2
+  }] },
+  options: { plugins:{legend:{display:false}}, scales:{x:{display:false},y:{grid:{color:"#1f1f2a"},ticks:{color:"#71717a"}}} }
+});
+
+function showSec(name){
+    document.getElementById('dashboard-section').style.display = name==='dashboard'?'block':'none';
+    document.getElementById('trades-section').style.display = name==='trades'?'block':'none';
+    document.getElementById('calendar-section').style.display = name==='calendar'?'block':'none';
+    sidebar.classList.remove("active");
+}
+
+function render(){
+  let profit=0, loss=0, wins=0, netVal=0, equityData=[0];
+  const list = document.getElementById("list");
+  list.innerHTML="";
+  
+  trades.forEach((t)=>{
+    netVal += t.pnl;
+    equityData.push(netVal);
+    t.pnl>=0 ? (profit+=t.pnl, wins++) : (loss+=-t.pnl);
+    list.innerHTML += `<tr><td>${t.symbol}</td><td>${t.type.toUpperCase()}</td><td class="${t.pnl>=0?'profit':'loss'}">${t.pnl>=0?'+':''}${t.pnl.toFixed(2)}</td></tr>`;
+  });
+
+  document.getElementById("count").textContent = trades.length;
+  document.getElementById("net").textContent = "$" + netVal.toFixed(2);
+  document.getElementById("net").style.color = netVal>=0 ? "var(--green)" : "var(--red)";
+  document.getElementById("wr").textContent = trades.length ? (wins/trades.length*100).toFixed(1)+"%" : "0%";
+  document.getElementById("pf").textContent = loss ? (profit/loss).toFixed(2) : profit.toFixed(2);
+
+  // Calendar Heatmap
+  const cal = document.getElementById("calendar");
+  cal.innerHTML = "";
+  trades.slice(-28).forEach(t => { // عرض آخر 28 صفقة كمربعات تقويم
+    const d = document.createElement("div");
+    d.className = "day";
+    d.textContent = t.pnl.toFixed(0);
+    d.style.background = t.pnl > 0 ? "rgba(16,185,129,0.2)" : "rgba(239,68,68,0.2)";
+    d.style.borderColor = t.pnl > 0 ? "var(--green)" : "var(--red)";
+    cal.appendChild(d);
+  });
+
+  // Chart Update
+  chart.data.labels = equityData.map((_,i)=>i);
+  chart.data.datasets[0].data = equityData;
+  chart.update();
+}
+
+function addTrade(){
+  const s = document.getElementById("symbol").value;
+  const p = parseFloat(document.getElementById("pnl-val").value);
+  const t = document.getElementById("type").value;
+  const m = document.getElementById("market").value;
+  if(!s || isNaN(p)) return alert("Fill all fields");
+  
+  trades.push({market:m, symbol:s, pnl:p, type:t});
+  localStorage.sala_trades = JSON.stringify(trades);
+  render();
+  showSec('dashboard');
+}
+
+function clearData() { if(confirm("Clear everything?")) { localStorage.sala_trades = "[]"; trades = []; render(); } }
+
+render();
+</script>
+</body>
+</html>
